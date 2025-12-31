@@ -1,0 +1,6 @@
+@SampleSingleAPIForMultipleFunctions_HostAddress = http://localhost:5173
+
+GET {{SampleSingleAPIForMultipleFunctions_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
