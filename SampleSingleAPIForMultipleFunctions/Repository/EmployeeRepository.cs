@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using SampleSingleAPIForMultipleFunctions.Common.Extensions;
 using SampleSingleAPIForMultipleFunctions.Contracts;
 using SampleSingleAPIForMultipleFunctions.Data;
 using SampleSingleAPIForMultipleFunctions.Entities;
@@ -14,49 +15,48 @@ namespace SampleSingleAPIForMultipleFunctions.Repository
         {
             _context = context;
         }
-        public Task<List<Employee>> GetEmployeesAsync(EmployeeFilterDto filter)
+        public async Task<List<Employee>> GetEmployeesAsync(EmployeeFilterDto filter)
         {
             IQueryable<Employee> query = _context.Employees;
 
-            if (!string.IsNullOrWhiteSpace(filter.Name))
-            {
-                query = query.Where(e => e.Name.Contains(filter.Name));
-            }
+            query = query
+                .WhereInIgnoreCase(
+                    filter.Id.ToFilterList(),
+                    e => e.Id.ToString());
 
-            if (!string.IsNullOrWhiteSpace(filter.Email))
-            {
-                query = query.Where(e => e.Email.Contains(filter.Email));
-            }
+            query = query
+                .WhereInIgnoreCase(
+                    filter.EmployeeCodes.ToFilterList(),
+                    e => e.EmployeeCode)
 
-            if (!string.IsNullOrWhiteSpace(filter.Department))
-            {
-                query = query.Where(e => e.Department.Contains(filter.Department));
-            }
+                .WhereInIgnoreCase(
+                    filter.Names.ToFilterList(),
+                    e => e.Name)
 
-            if (!string.IsNullOrWhiteSpace(filter.Designation))
-            {
-                query = query.Where(e => e.Designation.Contains(filter.Designation));
-            }
+                .WhereInIgnoreCase(
+                    filter.Departments.ToFilterList(),
+                    e => e.Department)
+
+                .WhereInIgnoreCase(
+                    filter.Designations.ToFilterList(),
+                    e => e.Designation)
+
+                .WhereInIgnoreCase(
+                    filter.Emails.ToFilterList(),
+                    e => e.Email);
 
             if (filter.IsActive.HasValue)
-            {
-                query = query.Where(e => e.IsActive == filter.IsActive.HasValue);
-            }
+                query = query.Where(e => e.IsActive == filter.IsActive.Value);
 
             if (filter.MinSalary.HasValue)
-            {
-                query = query.Where(e => e.Salary <= filter.MinSalary);
-            }
+                query = query.Where(e => e.Salary >= filter.MinSalary.Value);
 
             if (filter.MaxSalary.HasValue)
-            {
-                query = query.Where(e => e.Salary >= filter.MaxSalary);
-            }
+                query = query.Where(e => e.Salary <= filter.MaxSalary.Value);
 
-            return query.ToListAsync();
-
-
-
+            return await query.ToListAsync();
         }
+
+
     }
 }
